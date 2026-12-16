@@ -1,0 +1,680 @@
+.board-shell {
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+}
+
+/* 1. Top Bar (56px, white surface, bottom border) */
+.topbar {
+  height: 56px;
+  flex-shrink: 0;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 30;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.topbar-back-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.topbar-back-btn:hover {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+.topbar-logo {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--primary);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.topbar-divider {
+  width: 1px;
+  height: 20px;
+  background-color: var(--border);
+}
+
+.topbar-board-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-board-name.editable:hover {
+  background-color: var(--bg-canvas);
+  border-color: var(--border);
+}
+
+.topbar-name-input {
+  font-size: 15px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--primary);
+  background: var(--surface);
+  width: 200px;
+}
+
+.topbar-center {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--bg-canvas);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.zoom-btn {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.zoom-btn:hover {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background-color: var(--bg-canvas);
+  color: var(--text-muted);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--success);
+}
+
+.status-dot.reconnecting {
+  background-color: #F59E0B;
+}
+
+.status-dot.offline {
+  background-color: var(--danger);
+}
+
+.topbar-icon-btn {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.topbar-icon-btn:hover:not(:disabled) {
+  background-color: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.topbar-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Workspace Body below TopBar */
+.board-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+}
+
+/* 2. Left Vertical Toolbar (64px wide, white surface) */
+.left-toolbar {
+  width: 64px;
+  flex-shrink: 0;
+  background-color: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 25;
+  overflow-y: auto;
+  overflow-x: visible;
+}
+
+.tool-slot {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.tool-btn {
+  width: 52px;
+  padding: 6px 2px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.tool-btn:hover:not(:disabled) {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+.tool-btn.active {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+.tool-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tool-color-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+}
+
+.tool-flyout {
+  position: fixed;
+  left: 72px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 60;
+}
+
+.flyout-col {
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 180px;
+}
+
+.flyout-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 28px);
+  gap: 8px;
+}
+
+.color-dot-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.1);
+  padding: 0;
+  transition: transform var(--transition-fast);
+}
+
+.color-dot-btn:hover {
+  transform: scale(1.1);
+}
+
+.color-dot-btn.selected {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.shape-flyout-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.shape-flyout-btn:hover,
+.shape-flyout-btn.active {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* 4. Canvas Area */
+.canvas-stage {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  touch-action: none;
+  user-select: none;
+}
+
+.canvas-element {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Overlay layer transformed by viewport {x, y, scale} for Sticky Notes */
+.world-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.sticky-note {
+  position: absolute;
+  width: 200px;
+  min-height: 200px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  padding: 14px 14px 28px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  cursor: grab;
+  transition: box-shadow var(--transition-fast);
+}
+
+.sticky-note:active {
+  cursor: grabbing;
+}
+
+.sticky-note.selected {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.sticky-note.readonly {
+  cursor: default;
+}
+
+.sticky-note-text {
+  flex: 1;
+  font-family: var(--font-hand);
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.sticky-note-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 140px;
+  border: none;
+  background: transparent;
+  resize: none;
+  font-family: var(--font-hand);
+  font-size: 22px;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.sticky-note-textarea:focus {
+  outline: none;
+}
+
+.sticky-note-author {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  font-size: 11px;
+  color: #5C5C66;
+  pointer-events: none;
+}
+
+.sticky-note-toolbar {
+  position: absolute;
+  top: -42px;
+  left: 0;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  padding: 5px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 40;
+}
+
+.note-mini-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  padding: 0;
+}
+
+.note-mini-swatch.active {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.note-delete-btn {
+  border: none;
+  background: transparent;
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.note-delete-btn:hover {
+  background-color: #FEF2F2;
+}
+
+/* Inline Canvas Text Input */
+.canvas-text-editor {
+  position: absolute;
+  z-index: 45;
+  min-width: 160px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px dashed var(--primary);
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.92);
+  font-family: var(--font-hand);
+  font-size: 26px;
+  line-height: 1.2;
+  resize: both;
+}
+
+/* 6. Remote Live Cursors */
+.cursors-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 20;
+}
+
+.remote-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  transition: transform 55ms linear;
+  will-change: transform;
+}
+
+.remote-cursor-label {
+  margin-top: 14px;
+  margin-left: -2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+/* 3. Right Side Panel (280px, white surface, collapsible) */
+.right-panel {
+  width: 280px;
+  flex-shrink: 0;
+  background-color: var(--surface);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 25;
+  overflow-y: auto;
+}
+
+.right-panel.collapsed {
+  display: none;
+}
+
+.panel-toggle-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 28;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-soft);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.panel-toggle-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.panel-section {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.panel-section-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.participant-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.participant-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.participant-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.participant-avatar {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.online-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--success);
+  border: 2px solid var(--surface);
+}
+
+.participant-name {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.role-select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--bg-canvas);
+  font-size: 12px;
+  padding: 3px 6px;
+}
+
+.board-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.board-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.board-info-label {
+  color: var(--text-muted);
+}
+
+.code-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.share-field-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.share-copy-row {
+  display: flex;
+  gap: 8px;
+}
+
+.share-copy-row input {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--bg-canvas);
+  font-size: 13px;
+}
+
+@media (max-width: 1024px) {
+  .topbar-center {
+    display: none;
+  }
+
+  .status-pill-text {
+    display: none;
+  }
+
+  .right-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    box-shadow: var(--shadow-soft);
+  }
+}
