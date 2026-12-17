@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTheme } from '../context/ThemeContext';
 
 export const STICKY_COLORS = [
   { name: 'Yellow', hex: '#FFE58F' },
@@ -10,8 +11,7 @@ export const STICKY_COLORS = [
   { name: 'Teal', hex: '#9FE3DA' },
 ];
 
-const DRAW_COLORS = [
-  '#1E1E24',
+const PRESET_ACCENT_COLORS = [
   '#7C5CFF',
   '#EF4444',
   '#22C55E',
@@ -32,6 +32,8 @@ export default function LeftToolbar({
   onChangeNoteColor,
   isViewOnly,
 }) {
+  const { isDark } = useTheme();
+  const drawColors = [isDark ? '#F2F2F7' : '#1E1E24', ...PRESET_ACCENT_COLORS];
   const [openFlyout, setOpenFlyout] = useState(null); // 'shapes' | 'note' | 'color' | 'size' | null
   const [flyoutTop, setFlyoutTop] = useState(72);
 
@@ -238,11 +240,11 @@ export default function LeftToolbar({
         {openFlyout === 'color' && !isViewOnly && (
           <div className="tool-flyout flyout-col" style={{ top: flyoutTop }}>
             <div className="flyout-grid">
-              {DRAW_COLORS.map((c) => (
+              {drawColors.map((c) => (
                 <button
                   key={c}
                   type="button"
-                  className={`color-dot-btn ${color === c ? 'selected' : ''}`}
+                  className={`color-dot-btn ${color.toUpperCase() === c.toUpperCase() ? 'selected' : ''}`}
                   style={{ backgroundColor: c }}
                   aria-label={`Select colour ${c}`}
                   onClick={() => {

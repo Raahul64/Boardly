@@ -27,7 +27,7 @@ export default function Board() {
   const [loadError, setLoadError] = useState('');
 
   const [activeTool, setActiveTool] = useState('pen');
-  const [color, setColor] = useState('#1E1E24');
+  const [color, setColor] = useState(() => (isDark ? '#F2F2F7' : '#1E1E24'));
   const [brushSize, setBrushSize] = useState(4);
   const [noteColor, setNoteColor] = useState(STICKY_COLORS[0].hex);
   const [selectedId, setSelectedId] = useState(null);
@@ -46,6 +46,15 @@ export default function Board() {
 
   const isOwner = role === 'owner';
   const isViewOnly = role === 'view';
+
+  // Keep default ink colour aligned with light/dark canvas theme
+  useEffect(() => {
+    setColor((prev) => {
+      if (isDark && prev.toUpperCase() === '#1E1E24') return '#F2F2F7';
+      if (!isDark && prev.toUpperCase() === '#F2F2F7') return '#1E1E24';
+      return prev;
+    });
+  }, [isDark]);
 
   const addToast = useCallback((message, type = 'info') => {
     const id = `${Date.now()}-${Math.random()}`;
