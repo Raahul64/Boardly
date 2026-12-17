@@ -1,0 +1,64 @@
+.board-help { margin-top: auto; }
+
+.board-guide {
+  width: min(560px, 94vw);
+  max-height: 90dvh;
+  padding: clamp(16px, 4vw, 26px);
+  margin: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+  font: 14px/1.5 var(--font-ui);
+  overscroll-behavior: contain;
+}
+
+.board-guide::backdrop { background: rgb(15 13 35 / 48%); }
+.board-guide header, .board-guide dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.board-guide h2 { margin: 0; font-size: 20px; }
+.board-guide header button {
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-canvas);
+  color: inherit;
+  cursor: pointer;
+  font-size: 22px;
+  width: 36px;
+  height: 36px;
+}
+
+.board-guide header button:hover { background: var(--primary-soft); }
+.board-guide p { margin: 8px 0 0; color: var(--text-muted); }
+.guide-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0 32px;
+}
+
+.board-guide h3 {
+  margin: 18px 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.board-guide dl, .board-guide dd { margin: 0; }
+.board-guide dl div { min-height: 34px; }
+.board-guide kbd {
+  display: inline-block;
+  text-align: center;
+  min-width: 26px;
+  padding: 2px 6px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  font: 600 12px/1.5 var(--font-ui);
+}
