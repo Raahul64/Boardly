@@ -53,5 +53,14 @@ const roomSchema = new mongoose.Schema(
 roomSchema.index({ owner: 1 });
 roomSchema.index({ 'members.user': 1 });
 
+// Clean up any user favourite references if a room is deleted via findOneAndDelete
+roomSchema.post('findOneAndDelete', async function cleanupFavourites(doc) {
+  if (!doc) return;
+  await mongoose.model('User').updateMany(
+    { favouriteBoards: doc._id },
+    { $pull: { favouriteBoards: doc._id } }
+  );
+});
+
 module.exports = mongoose.model('Room', roomSchema);
 

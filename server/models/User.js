@@ -22,6 +22,16 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    // Option A: store per-user favourite Room IDs directly on User for atomic $addToSet/$pull updates without extra joins
+    favouriteBoards: {
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Room',
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },
