@@ -1,6 +1,11 @@
 const Room = require('../models/Room');
+const User = require('../models/User');
 const BoardElement = require('../models/BoardElement');
 const { extractId, getUserRoomRole } = require('../middleware/roleMiddleware');
+
+function buildFavouriteSet(user) {
+  return new Set((user?.favouriteBoards || []).map((id) => id.toString()));
+}
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -16,9 +21,10 @@ async function generateUniqueRoomCode() {
   throw new Error('Failed to generate a unique room code');
 }
 
-function serializeRoom(room, currentUserId, elementCount = 0) {
+function serializeRoom(room, currentUserId, elementCount = 0, favouriteSet = null) {
   const ownerId = extractId(room.owner);
   const myRole = getUserRoomRole(room, currentUserId);
+  const isFavourite = favouriteSet ? favouriteSet.has(room._id.toString()) : false;
 
   // Build deduplicated participant list with owner first
   const participants = [];
@@ -53,6 +59,7 @@ function serializeRoom(room, currentUserId, elementCount = 0) {
     roomCode: room.roomCode,
     owner: room.owner,
     role: myRole,
+    isFavourite,
     participants,
     elementCount,
     createdAt: room.createdAt,
@@ -85,7 +92,7 @@ async function createRoom(req, res, next) {
     ]);
 
     return res.status(201).json({
-      room: serializeRoom(room, req.user._id, 0),
+      room: serializeRoom(room, req.user._id, 0, buildFavouriteSet(req.user)),
     });
   } catch (error) {
     return next(error);
@@ -95,9 +102,11 @@ async function createRoom(req, res, next) {
 /**
  * GET /api/rooms
  * Lists all boards the authenticated user owns or has joined.
+ * Supports optional ?favourites=true query filter.
  */
 async function getMyRooms(req, res, next) {
   try {
+    const favouriteSet = buildFavouriteSet(req.user);
     const rooms = await Room.find({
       $or: [{ owner: req.user._id }, { 'members.user': req.user._id }],
     })
@@ -105,7 +114,28 @@ async function getMyRooms(req, res, next) {
       .populate('members.user', 'name email')
       .sort({ updatedAt: -1 });
 
-    const serialized = rooms.map((room) => serializeRoom(room, req.user._id));
+    // Clean up stale favourite entries if a board was deleted or the user lost access
+    const accessibleIds = new Set(rooms.map((room) => room._id.toString()));
+    const staleFavouriteIds = Array.from(favouriteSet).filter((id) => !accessibleIds.has(id));
+    if (staleFavouriteIds.length > 0) {
+      await User.updateOne(
+        { _id: req.user._id },
+        { $pull: { favouriteBoards: { $in: staleFavouriteIds } } }
+      );
+      for (const id of staleFavouriteIds) {
+        favouriteSet.delete(id);
+      }
+    }
+
+    const onlyFavourites = req.query.favourites === 'true';
+    const filteredRooms = onlyFavourites
+      ? rooms.filter((room) => favouriteSet.has(room._id.toString()))
+      : rooms;
+
+    const serialized = filteredRooms
+      .map((room) => serializeRoom(room, req.user._id, 0, favouriteSet))
+      .sort((a, b) => Number(b.isFavourite) - Number(a.isFavourite));
+
     return res.status(200).json({ rooms: serialized });
   } catch (error) {
     return next(error);
@@ -155,7 +185,7 @@ async function joinRoom(req, res, next) {
     });
 
     return res.status(200).json({
-      room: serializeRoom(room, req.user._id, elementCount),
+      room: serializeRoom(room, req.user._id, elementCount, buildFavouriteSet(req.user)),
     });
   } catch (error) {
     return next(error);
@@ -180,7 +210,7 @@ async function getRoomById(req, res, next) {
     });
 
     return res.status(200).json({
-      room: serializeRoom(room, req.user._id, elementCount),
+      room: serializeRoom(room, req.user._id, elementCount, buildFavouriteSet(req.user)),
     });
   } catch (error) {
     return next(error);
@@ -211,7 +241,7 @@ async function updateRoom(req, res, next) {
       room: room._id,
       deleted: false,
     });
-    const serialized = serializeRoom(room, req.user._id, elementCount);
+    const serialized = serializeRoom(room, req.user._id, elementCount, buildFavouriteSet(req.user));
 
     // Notify connected room participants about the board rename
     const io = req.app.get('io');
@@ -260,7 +290,7 @@ async function updateMemberRole(req, res, next) {
       room: room._id,
       deleted: false,
     });
-    const serialized = serializeRoom(room, req.user._id, elementCount);
+    const serialized = serializeRoom(room, req.user._id, elementCount, buildFavouriteSet(req.user));
 
     // Broadcast live role change so Socket.IO & UI reflect the new permission immediately
     const io = req.app.get('io');
