@@ -4,13 +4,8 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Toast from '../components/Toast';
 import ThemeToggle from '../components/ThemeToggle';
+import BoardList from '../components/BoardList';
 import '../styles/dashboard.css';
-
-function formatRoleLabel(role) {
-  if (role === 'owner') return 'Owner';
-  if (role === 'view') return 'View';
-  return 'Edit';
-}
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
@@ -148,54 +143,8 @@ export default function Dashboard() {
             <div className="spinner" aria-hidden="true" />
             <span>Loading your boards...</span>
           </div>
-        ) : rooms.length === 0 ? (
-          <div className="empty-boards">
-            <h3>No boards yet</h3>
-            <p>Create your first collaborative whiteboard or enter a 6-character code to join one.</p>
-          </div>
         ) : (
-          <div className="boards-grid">
-            {rooms.map((room) => (
-              <article key={room._id} className="board-card">
-                <div>
-                  <div className="board-card-top">
-                    <h2 className="board-card-title">{room.name}</h2>
-                    <span className={`badge ${room.role === 'view' ? 'badge-muted' : ''}`}>
-                      {formatRoleLabel(room.role)}
-                    </span>
-                  </div>
-
-                  <div className="board-card-meta" style={{ marginTop: 10 }}>
-                    <span>Code: <strong>{room.roomCode}</strong></span>
-                    <span>
-                      Updated {new Date(room.updatedAt).toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="board-card-actions">
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => handleCopyInvite(room.roomCode)}
-                  >
-                    Copy invite
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => navigate(`/board/${room._id}`)}
-                  >
-                    Open
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
+          <BoardList rooms={rooms} onCopyInvite={handleCopyInvite} />
         )}
       </main>
 
