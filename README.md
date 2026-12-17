@@ -39,7 +39,7 @@ Boardly is a full-stack MERN real-time collaborative whiteboard application buil
 
 | Model | Fields | Notes |
 | --- | --- | --- |
-| **User** | `name`, `email` (unique), `passwordHash` (`select: false`), `createdAt` | Passwords hashed with `bcryptjs`; `passwordHash` stripped on JSON serialization. |
+| **User** | `name`, `email` (unique), `passwordHash` (`select: false`), `favouriteBoards` (`[ObjectId ref: Room]`), `createdAt` | Passwords hashed with `bcryptjs`; `passwordHash` stripped on JSON serialization; `favouriteBoards` stores per-user starred boards. |
 | **Room** | `name`, `owner` (`ref: User`), `roomCode` (unique, 6-char uppercase), `members: [{ user, role: "edit" \| "view" }]`, `createdAt`, `updatedAt` | Creator is owner with full edit & member-management rights. |
 | **BoardElement** | `room` (`ref: Room`, indexed), `elementId` (unique per room), `type` (`"stroke" \| "rect" \| "circle" \| "line" \| "text" \| "note"`), `data` (`Mixed`), `createdBy` (`ref: User`), `deleted` (`Boolean`), `createdAt`, `updatedAt` | Stored as one document per element in world coordinates; `deleted` supports eraser and undo/redo. |
 
@@ -55,12 +55,14 @@ All routes except `/api/auth/register` and `/api/auth/login` require `Authorizat
 | `POST` | `/api/auth/login` | Public | Authenticate user (`email`, `password`) and return JWT |
 | `GET` | `/api/auth/me` | Authenticated | Return current user profile |
 | `POST` | `/api/rooms` | Authenticated | Create a board room; creator becomes owner |
-| `GET` | `/api/rooms` | Authenticated | List boards the user owns or joined |
+| `GET` | `/api/rooms` | Authenticated | List boards the user owns or joined (includes `isFavourite`; optional `?favourites=true`) |
 | `POST` | `/api/rooms/join` | Authenticated | Join a board via `roomCode` (default role `edit`) |
 | `GET` | `/api/rooms/:id` | Room member | Fetch board details, participants, and element count |
 | `PATCH` | `/api/rooms/:id` | Owner only | Rename the board |
 | `PATCH` | `/api/rooms/:id/members/:userId` | Owner only | Update member role (`edit` or `view`) |
 | `GET` | `/api/boards/:roomId/elements` | Room member | Load all active (non-deleted) board elements |
+| `PUT` | `/api/boards/:id/favourite` | Room member | Mark a board as favourite for the caller (idempotent, no socket broadcast) |
+| `DELETE` | `/api/boards/:id/favourite` | Room member | Remove a board from the caller's favourites (idempotent, no socket broadcast) |
 
 ---
 
