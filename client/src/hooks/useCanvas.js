@@ -182,6 +182,7 @@ function drawElementOnContext(ctx, el) {
 export function useCanvas({
   canvasRef,
   stageRef,
+  ready,
   elements,
   setElements,
   activeTool,
@@ -326,9 +327,19 @@ export function useCanvas({
   // Render dotted grid, persisted elements, live remote/local strokes, and selection box
   const render = useCallback(() => {
     const canvas = canvasRef.current;
+    const stage = stageRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
+    if (stage) {
+      const rect = stage.getBoundingClientRect();
+      const targetW = Math.max(1, Math.floor(rect.width * dpr));
+      const targetH = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+    }
+    const ctx = canvas.getContext('2d');
     const width = canvas.width / dpr;
     const height = canvas.height / dpr;
     const vp = viewportRef.current;
@@ -412,7 +423,7 @@ export function useCanvas({
     const observer = new ResizeObserver(handleResize);
     observer.observe(stage);
     return () => observer.disconnect();
-  }, [stageRef, canvasRef, render]);
+  }, [stageRef, canvasRef, ready, render]);
 
   // Re-render whenever elements or viewport change
   useEffect(() => {
@@ -1021,3 +1032,4 @@ export function useCanvas({
     },
   };
 }
+

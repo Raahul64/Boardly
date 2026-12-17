@@ -22,7 +22,9 @@ function serializeRoom(room, currentUserId, elementCount = 0) {
 
   // Build deduplicated participant list with owner first
   const participants = [];
+  const seenIds = new Set();
   if (room.owner && typeof room.owner === 'object' && room.owner.name) {
+    seenIds.add(ownerId);
     participants.push({
       _id: ownerId,
       name: room.owner.name,
@@ -33,7 +35,8 @@ function serializeRoom(room, currentUserId, elementCount = 0) {
 
   for (const member of room.members || []) {
     const memberId = extractId(member.user);
-    if (!memberId || memberId === ownerId) continue;
+    if (!memberId || seenIds.has(memberId)) continue;
+    seenIds.add(memberId);
     if (member.user && typeof member.user === 'object' && member.user.name) {
       participants.push({
         _id: memberId,
@@ -121,15 +124,24 @@ async function joinRoom(req, res, next) {
     }
 
     const roomCode = rawCode.trim().toUpperCase();
-    const room = await Room.findOne({ roomCode });
-    if (!room) {
-      return res.status(404).json({ message: 'No board found with that room code' });
-    }
+    // Atomically add member only if not already owner or member (prevents duplicate pushes on concurrent joins)
+    let room = await Room.findOneAndUpdate(
+      {
+        roomCode,
+        owner: { $ne: req.user._id },
+        'members.user': { $ne: req.user._id },
+      },
+      {
+        $push: { members: { user: req.user._id, role: 'edit' } },
+      },
+      { new: true }
+    );
 
-    const existingRole = getUserRoomRole(room, req.user._id);
-    if (!existingRole) {
-      room.members.push({ user: req.user._id, role: 'edit' });
-      await room.save();
+    if (!room) {
+      room = await Room.findOne({ roomCode });
+      if (!room) {
+        return res.status(404).json({ message: 'No board found with that room code' });
+      }
     }
 
     await room.populate([
@@ -274,3 +286,4 @@ module.exports = {
   updateRoom,
   updateMemberRole,
 };
+

@@ -137,7 +137,25 @@ export default function Board() {
         }));
       },
       'presence-list': (list) => {
-        setPresenceList(list || []);
+        const nextList = list || [];
+        setPresenceList(nextList);
+        // Merge newly joined online users into room.participants live
+        setRoom((prev) => {
+          if (!prev) return prev;
+          const existingIds = new Set((prev.participants || []).map((p) => p._id));
+          const additions = nextList
+            .filter((u) => u.userId && !existingIds.has(u.userId))
+            .map((u) => ({
+              _id: u.userId,
+              name: u.name,
+              role: u.role || 'edit',
+            }));
+          if (additions.length === 0) return prev;
+          return {
+            ...prev,
+            participants: [...(prev.participants || []), ...additions],
+          };
+        });
       },
       'user-joined': (joined) => {
         if (joined?.userId !== user?._id) {
@@ -187,6 +205,7 @@ export default function Board() {
   const canvasApi = useCanvas({
     canvasRef,
     stageRef,
+    ready: !loading && !loadError,
     elements,
     setElements,
     activeTool,
@@ -436,3 +455,4 @@ export default function Board() {
     </div>
   );
 }
+
