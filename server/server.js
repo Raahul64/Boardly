@@ -42,3 +42,4 @@ connectDB().then(() => {
     console.log(`Boardly server listening on port ${PORT}`);
   });
 });
+

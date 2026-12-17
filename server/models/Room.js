@@ -54,3 +54,4 @@ roomSchema.index({ owner: 1 });
 roomSchema.index({ 'members.user': 1 });
 
 module.exports = mongoose.model('Room', roomSchema);
+

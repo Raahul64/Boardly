@@ -43,3 +43,4 @@ export default function RemoteCursors({ cursors, viewport }) {
     </div>
   );
 }
+

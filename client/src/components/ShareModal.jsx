@@ -69,3 +69,4 @@ export default function ShareModal({ isOpen, room, onClose, onCopy }) {
     </div>
   );
 }
+

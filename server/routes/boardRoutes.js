@@ -8,3 +8,4 @@ const router = express.Router();
 router.get('/:roomId/elements', protect, requireRoomRole('view'), getBoardElements);
 
 module.exports = router;
+

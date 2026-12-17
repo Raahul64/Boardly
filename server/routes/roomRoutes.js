@@ -22,3 +22,4 @@ router.patch('/:id', requireRoomRole('owner'), updateRoom);
 router.patch('/:id/members/:userId', requireRoomRole('owner'), updateMemberRole);
 
 module.exports = router;
+

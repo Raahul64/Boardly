@@ -141,3 +141,4 @@ npm run dev
 5. Add and drag a Sticky Note in Window B — it moves live in Window A.
 6. In Window A (Owner), use the **Participants** panel on the right to switch User B from **Edit** to **View**. Window B immediately shows the **View only** badge, disables editing tools, and blocks any write attempts on the server.
 7. Refresh or close and reopen the browser to verify all strokes, shapes, text, and sticky notes reload from MongoDB.
+

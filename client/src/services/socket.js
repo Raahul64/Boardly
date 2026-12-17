@@ -14,3 +14,4 @@ export function createSocketConnection(token) {
     reconnectionDelay: 1000,
   });
 }
+

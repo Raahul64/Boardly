@@ -24,3 +24,4 @@ async function getBoardElements(req, res, next) {
 }
 
 module.exports = { getBoardElements };
+

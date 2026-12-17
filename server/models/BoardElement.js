@@ -43,3 +43,4 @@ const boardElementSchema = new mongoose.Schema(
 boardElementSchema.index({ room: 1, elementId: 1 }, { unique: true });
 
 module.exports = mongoose.model('BoardElement', boardElementSchema);
+

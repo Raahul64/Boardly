@@ -72,3 +72,4 @@ export function useSocket({ token, roomId, handlers }) {
 
   return { status, emit };
 }
+
