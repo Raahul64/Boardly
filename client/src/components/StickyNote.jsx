@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { STICKY_COLORS } from './LeftToolbar';
 
+const NOTE_SIZES = [
+  { label: 'S', title: 'Small (160×160)', w: 160, h: 160 },
+  { label: 'M', title: 'Medium (200×200)', w: 200, h: 200 },
+  { label: 'L', title: 'Large (280×260)', w: 280, h: 260 },
+];
+
 export default function StickyNote({
   note,
   scale,
@@ -14,6 +20,7 @@ export default function StickyNote({
   const [editing, setEditing] = useState(false);
   const [draftText, setDraftText] = useState(note.data?.text || '');
   const dragRef = useRef(null);
+  const resizeRef = useRef(null);
   const textareaRef = useRef(null);
 
   useEffect(() => {
@@ -65,6 +72,46 @@ export default function StickyNote({
     }
   }
 
+  function handleResizeDown(e) {
+    e.stopPropagation();
+    if (isViewOnly) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    resizeRef.current = {
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startData: { w: 200, h: 200, ...note.data },
+      resized: false,
+    };
+  }
+
+  function handleResizeMove(e) {
+    if (!resizeRef.current || isViewOnly) return;
+    e.stopPropagation();
+    const dx = (e.clientX - resizeRef.current.startClientX) / scale;
+    const dy = (e.clientY - resizeRef.current.startClientY) / scale;
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+      resizeRef.current.resized = true;
+    }
+
+    const nextW = Math.max(140, Math.min(520, Math.round((resizeRef.current.startData.w || 200) + dx)));
+    const nextH = Math.max(140, Math.min(520, Math.round((resizeRef.current.startData.h || 200) + dy)));
+    onMoveLive(note.elementId, {
+      ...resizeRef.current.startData,
+      w: nextW,
+      h: nextH,
+    });
+  }
+
+  function handleResizeUp(e) {
+    e.stopPropagation();
+    if (!resizeRef.current) return;
+    const { startData, resized } = resizeRef.current;
+    resizeRef.current = null;
+    if (resized) {
+      onCommitUpdate(note.elementId, startData, note.data);
+    }
+  }
+
   function commitText() {
     setEditing(false);
     if (draftText !== (note.data?.text || '')) {
@@ -74,6 +121,9 @@ export default function StickyNote({
     }
   }
 
+  const currentW = note.data?.w || 200;
+  const currentH = note.data?.h || 200;
+
   return (
     <div
       className={`sticky-note ${isSelected ? 'selected' : ''} ${
@@ -82,8 +132,8 @@ export default function StickyNote({
       style={{
         left: note.data?.x || 0,
         top: note.data?.y || 0,
-        width: note.data?.w || 200,
-        minHeight: note.data?.h || 200,
+        width: currentW,
+        height: currentH,
         backgroundColor: note.data?.color || '#FFE58F',
       }}
       onPointerDown={handlePointerDown}
@@ -117,6 +167,27 @@ export default function StickyNote({
               }}
             />
           ))}
+          <span className="note-toolbar-sep" aria-hidden="true" />
+          {NOTE_SIZES.map((preset) => {
+            const isActiveSize = currentW === preset.w && currentH === preset.h;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                className={`note-size-btn ${isActiveSize ? 'active' : ''}`}
+                aria-label={`Resize note to ${preset.title}`}
+                title={preset.title}
+                onClick={() => {
+                  const prevData = { ...note.data };
+                  const nextData = { ...note.data, w: preset.w, h: preset.h };
+                  onCommitUpdate(note.elementId, prevData, nextData);
+                }}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+          <span className="note-toolbar-sep" aria-hidden="true" />
           <button
             type="button"
             className="note-delete-btn"
@@ -150,7 +221,22 @@ export default function StickyNote({
       )}
 
       <span className="sticky-note-author">{note.data?.creatorName || ''}</span>
+
+      {isSelected && !isViewOnly && (
+        <button
+          type="button"
+          className="sticky-note-resize-handle"
+          aria-label="Drag to resize sticky note"
+          title="Drag to resize"
+          onPointerDown={handleResizeDown}
+          onPointerMove={handleResizeMove}
+          onPointerUp={handleResizeUp}
+        >
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <path d="M9 1L1 9M9 5L5 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }
-

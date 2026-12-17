@@ -573,8 +573,22 @@ export function useCanvas({
   const handlePointerDown = useCallback(
     (e) => {
       if (!canvasRef.current) return;
-      canvasRef.current.setPointerCapture?.(e.pointerId);
       const { sx, sy } = getStageCoords(e);
+
+      // Open inline text input without capturing pointer so the textarea keeps focus
+      if (activeTool === 'text' && !spacePressedRef.current && e.button !== 1 && !isViewOnly) {
+        e.preventDefault();
+        const worldPt = screenToWorld(sx, sy);
+        onStartTextInput?.({
+          screenX: sx,
+          screenY: sy,
+          worldX: worldPt.x,
+          worldY: worldPt.y,
+        });
+        return;
+      }
+
+      canvasRef.current.setPointerCapture?.(e.pointerId);
       activePointersRef.current.set(e.pointerId, { sx, sy });
 
       // Two-finger touch pinch-to-zoom
@@ -621,16 +635,6 @@ export function useCanvas({
         };
         commitNewElement(newNote);
         setSelectedId(newNote.elementId);
-        return;
-      }
-
-      if (activeTool === 'text') {
-        onStartTextInput?.({
-          screenX: sx,
-          screenY: sy,
-          worldX: worldPt.x,
-          worldY: worldPt.y,
-        });
         return;
       }
 

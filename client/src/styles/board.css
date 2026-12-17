@@ -338,7 +338,7 @@
 .sticky-note {
   position: absolute;
   width: 200px;
-  min-height: 200px;
+  height: 200px;
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-soft);
   padding: 14px 14px 28px;
@@ -364,6 +364,8 @@
 
 .sticky-note-text {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   font-family: var(--font-hand);
   font-size: 22px;
   line-height: 1.25;
@@ -375,7 +377,7 @@
 .sticky-note-textarea {
   flex: 1;
   width: 100%;
-  min-height: 140px;
+  min-height: 0;
   border: none;
   background: transparent;
   resize: none;
@@ -424,6 +426,60 @@
 .note-mini-swatch.active {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
+}
+
+.note-toolbar-sep {
+  width: 1px;
+  height: 16px;
+  background-color: var(--border);
+  margin: 0 2px;
+}
+
+.note-size-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 6px;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.note-size-btn:hover {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+.note-size-btn.active {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.sticky-note-resize-handle {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgba(30, 30, 36, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: nwse-resize;
+  border-radius: 4px;
+}
+
+.sticky-note-resize-handle:hover {
+  color: var(--primary);
+  background-color: rgba(255, 255, 255, 0.45);
 }
 
 .note-delete-btn {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import StickyNote from './StickyNote';
 import RemoteCursors from './RemoteCursors';
 
@@ -20,6 +20,18 @@ export default function Canvas({
   onDeleteElement,
   pointerHandlers,
 }) {
+  const textEditorRef = useRef(null);
+  const textOpenedAtRef = useRef(0);
+
+  useEffect(() => {
+    if (!textDraft?.id) return undefined;
+    textOpenedAtRef.current = Date.now();
+    const timer = setTimeout(() => {
+      textEditorRef.current?.focus();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [textDraft?.id]);
+
   const notes = elements.filter((el) => !el.deleted && el.type === 'note');
 
   let cursorStyle = 'crosshair';
@@ -66,15 +78,24 @@ export default function Canvas({
       {/* Inline text tool editor */}
       {textDraft && !isViewOnly && (
         <textarea
+          ref={textEditorRef}
           className="canvas-text-editor"
           style={{
             left: textDraft.screenX,
-            top: textDraft.screenY - 18,
+            top: textDraft.screenY - Math.max(20, (textDraft.size || 4) * 5 + 12) * viewport.scale * 0.85,
             color: textDraft.color,
+            fontSize: `${Math.max(20, (textDraft.size || 4) * 5 + 12) * viewport.scale}px`,
           }}
           value={textDraft.value}
           onChange={(e) => setTextDraft({ ...textDraft, value: e.target.value })}
-          onBlur={onCommitTextDraft}
+          onBlur={() => {
+            // Ignore synthetic blur fired during initial click-to-open tick
+            if (Date.now() - textOpenedAtRef.current < 120) {
+              textEditorRef.current?.focus();
+              return;
+            }
+            onCommitTextDraft();
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
@@ -85,7 +106,6 @@ export default function Canvas({
             }
           }}
           placeholder="Type text..."
-          autoFocus
         />
       )}
 

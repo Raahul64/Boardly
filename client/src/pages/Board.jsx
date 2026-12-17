@@ -229,7 +229,31 @@ export default function Board() {
     selectedId,
     setSelectedId,
     onStartTextInput: ({ screenX, screenY, worldX, worldY }) => {
-      setTextDraft({ screenX, screenY, worldX, worldY, value: '', color, size: brushSize });
+      // Commit any non-empty previous text draft before opening a new one
+      if (textDraft && textDraft.value.trim()) {
+        canvasApi.commitNewElement({
+          elementId: generateElementId(),
+          type: 'text',
+          deleted: false,
+          data: {
+            x: textDraft.worldX,
+            y: textDraft.worldY,
+            text: textDraft.value.trim(),
+            color: textDraft.color,
+            size: textDraft.size,
+          },
+        });
+      }
+      setTextDraft({
+        id: Date.now(),
+        screenX,
+        screenY,
+        worldX,
+        worldY,
+        value: '',
+        color,
+        size: brushSize,
+      });
     },
     emit,
     onSavedFeedback: showSavedStatus,
