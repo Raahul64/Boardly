@@ -4,8 +4,9 @@ import '../styles/boardList.css';
 
 const filters = [
   ['all', 'All boards', () => true],
-  ['owned', 'Owned by me', room => room.role === 'owner'],
-  ['shared', 'Shared with me', room => room.role !== 'owner'],
+  ['favourites', 'Favourites', (room) => Boolean(room.isFavourite)],
+  ['owned', 'Owned by me', (room) => room.role === 'owner'],
+  ['shared', 'Shared with me', (room) => room.role !== 'owner'],
 ];
 
 const compareNames = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -22,7 +23,7 @@ function formatRoleLabel(role) {
   return 'Edit';
 }
 
-export default function BoardList({ rooms, onCopyInvite }) {
+export default function BoardList({ rooms, onCopyInvite, onToggleFavourite }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -30,10 +31,18 @@ export default function BoardList({ rooms, onCopyInvite }) {
 
   const term = query.trim().toLowerCase();
   const matchesFilter = filters.find(([id]) => id === filter)[2];
-  const results = rooms.filter(room =>
-    matchesFilter(room) &&
-    (room.name.toLowerCase().includes(term) || room.roomCode.toLowerCase().includes(term))
-  ).sort(sorters[sort]);
+  const results = rooms
+    .filter(
+      (room) =>
+        matchesFilter(room) &&
+        (room.name.toLowerCase().includes(term) || room.roomCode.toLowerCase().includes(term))
+    )
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.isFavourite)) - Number(Boolean(a.isFavourite)) ||
+        sorters[sort](a, b)
+    );
+  const favouriteCount = rooms.filter((room) => Boolean(room.isFavourite)).length;
 
   return (
     <>
@@ -70,6 +79,18 @@ export default function BoardList({ rooms, onCopyInvite }) {
           <h3>No boards yet</h3>
           <p>Create your first collaborative whiteboard or enter a 6-character code to join one.</p>
         </div>
+      ) : results.length === 0 && filter === 'favourites' && !term && favouriteCount === 0 ? (
+        <div className="empty-boards">
+          <h3>No favourites yet</h3>
+          <p>No favourites yet - star a board to pin it here</p>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setFilter('all')}
+          >
+            Show all boards
+          </button>
+        </div>
       ) : results.length === 0 ? (
         <div className="empty-boards">
           <h3>No matching boards</h3>
@@ -86,9 +107,40 @@ export default function BoardList({ rooms, onCopyInvite }) {
               <div>
                 <div className="board-card-top">
                   <h2 className="board-card-title">{room.name}</h2>
-                  <span className={`badge ${room.role === 'view' ? 'badge-muted' : ''}`}>
-                    {formatRoleLabel(room.role)}
-                  </span>
+                  <div className="board-card-header-actions">
+                    <button
+                      type="button"
+                      className={`favourite-btn ${room.isFavourite ? 'is-favourite' : ''}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleFavourite?.(room);
+                      }}
+                      aria-label={
+                        room.isFavourite
+                          ? `Remove ${room.name} from favourites`
+                          : `Add ${room.name} to favourites`
+                      }
+                      aria-pressed={Boolean(room.isFavourite)}
+                      title={room.isFavourite ? 'Remove from favourites' : 'Add to favourites'}
+                    >
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill={room.isFavourite ? 'currentColor' : 'none'}
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                      </svg>
+                    </button>
+                    <span className={`badge ${room.role === 'view' ? 'badge-muted' : ''}`}>
+                      {formatRoleLabel(room.role)}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="board-card-meta" style={{ marginTop: 10 }}>
