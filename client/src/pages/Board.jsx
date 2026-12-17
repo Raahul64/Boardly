@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useSocket } from '../hooks/useSocket';
 import { generateElementId, useCanvas } from '../hooks/useCanvas';
 import TopBar from '../components/TopBar';
@@ -15,6 +16,7 @@ import '../styles/board.css';
 export default function Board() {
   const { roomId } = useParams();
   const { user, token } = useAuth();
+  const { isDark } = useTheme();
 
   const [room, setRoom] = useState(null);
   const [role, setRole] = useState('edit');
@@ -206,6 +208,7 @@ export default function Board() {
     canvasRef,
     stageRef,
     ready: !loading && !loadError,
+    isDark,
     elements,
     setElements,
     activeTool,

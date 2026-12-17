@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Toast from '../components/Toast';
+import ThemeToggle from '../components/ThemeToggle';
 import '../styles/dashboard.css';
 
 function formatRoleLabel(role) {
@@ -102,6 +103,7 @@ export default function Dashboard() {
           <button type="button" className="btn btn-secondary" onClick={logout}>
             Log out
           </button>
+          <ThemeToggle />
         </div>
       </header>
 

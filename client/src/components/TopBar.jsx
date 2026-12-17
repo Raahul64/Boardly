@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import ThemeToggle from './ThemeToggle';
 
 export default function TopBar({
   boardName,
@@ -183,6 +184,8 @@ export default function TopBar({
         >
           Share
         </button>
+
+        <ThemeToggle />
       </div>
     </header>
   );

@@ -123,12 +123,20 @@ function translateElementData(el, dx, dy) {
   };
 }
 
-function drawElementOnContext(ctx, el) {
+function resolveInkColor(rawColor, isDark) {
+  const color = rawColor || '#1E1E24';
+  if (isDark && color.toUpperCase() === '#1E1E24') return '#F2F2F7';
+  if (!isDark && color.toUpperCase() === '#F2F2F7') return '#1E1E24';
+  return color;
+}
+
+function drawElementOnContext(ctx, el, isDark = false) {
   if (!el || el.deleted || el.type === 'note') return;
   const d = el.data || {};
+  const ink = resolveInkColor(d.color, isDark);
   ctx.save();
-  ctx.strokeStyle = d.color || '#1E1E24';
-  ctx.fillStyle = d.color || '#1E1E24';
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
   ctx.lineWidth = d.size || 4;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -183,6 +191,7 @@ export function useCanvas({
   canvasRef,
   stageRef,
   ready,
+  isDark = false,
   elements,
   setElements,
   activeTool,
@@ -348,7 +357,7 @@ export function useCanvas({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Fill canvas background
-    ctx.fillStyle = '#F7F7F8';
+    ctx.fillStyle = isDark ? '#121318' : '#F7F7F8';
     ctx.fillRect(0, 0, width, height);
 
     // Draw infinite world-space dotted grid
@@ -356,7 +365,7 @@ export function useCanvas({
     if (step >= 6) {
       const offsetX = ((vp.x % step) + step) % step;
       const offsetY = ((vp.y % step) + step) % step;
-      ctx.fillStyle = '#D6D6DF';
+      ctx.fillStyle = isDark ? '#2A2C38' : '#D6D6DF';
       const dotRadius = Math.max(0.8, Math.min(1.5, vp.scale * 1.1));
       for (let x = offsetX; x < width; x += step) {
         for (let y = offsetY; y < height; y += step) {
@@ -372,17 +381,17 @@ export function useCanvas({
     ctx.scale(vp.scale, vp.scale);
 
     for (const el of elementsRef.current) {
-      drawElementOnContext(ctx, el);
+      drawElementOnContext(ctx, el, isDark);
     }
 
     // Draw remote in-progress strokes
     for (const stroke of liveStrokesRef.current.values()) {
-      drawElementOnContext(ctx, stroke);
+      drawElementOnContext(ctx, stroke, isDark);
     }
 
     // Draw local in-progress stroke or shape
     if (localDraftRef.current) {
-      drawElementOnContext(ctx, localDraftRef.current);
+      drawElementOnContext(ctx, localDraftRef.current, isDark);
     }
 
     // Draw selection outline for non-note selected element
@@ -403,7 +412,7 @@ export function useCanvas({
     }
 
     ctx.restore();
-  }, [canvasRef, selectedId]);
+  }, [canvasRef, stageRef, selectedId, isDark]);
 
   // Resize canvas cleanly when stage dimensions change
   useEffect(() => {
@@ -946,14 +955,14 @@ export function useCanvas({
     exportCanvas.height = height;
     const ctx = exportCanvas.getContext('2d');
 
-    ctx.fillStyle = '#F7F7F8';
+    ctx.fillStyle = isDark ? '#121318' : '#F7F7F8';
     ctx.fillRect(0, 0, width, height);
 
     ctx.save();
     ctx.translate(-minX, -minY);
 
     // Draw non-note canvas elements first
-    active.filter((e) => e.type !== 'note').forEach((el) => drawElementOnContext(ctx, el));
+    active.filter((e) => e.type !== 'note').forEach((el) => drawElementOnContext(ctx, el, isDark));
 
     // Draw sticky notes on top so they are included in the exported PNG
     active
@@ -1006,7 +1015,7 @@ export function useCanvas({
     link.download = `${boardName.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()}.png`;
     link.href = dataUrl;
     link.click();
-  }, []);
+  }, [isDark]);
 
   return {
     viewport,

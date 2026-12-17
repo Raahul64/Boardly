@@ -1,12 +1,20 @@
 .auth-page {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(#D8D8E0 1px, transparent 1px);
+  background-image: radial-gradient(var(--bg-canvas-dot) 1px, transparent 1px);
   background-size: 24px 24px;
+}
+
+.auth-theme-toggle {
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  z-index: 20;
 }
 
 .auth-card {

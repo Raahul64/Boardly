@@ -367,7 +367,7 @@
   font-family: var(--font-hand);
   font-size: 22px;
   line-height: 1.25;
-  color: var(--text);
+  color: #1E1E24;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -382,7 +382,7 @@
   font-family: var(--font-hand);
   font-size: 22px;
   line-height: 1.25;
-  color: var(--text);
+  color: #1E1E24;
 }
 
 .sticky-note-textarea:focus {
@@ -449,7 +449,7 @@
   padding: 4px 8px;
   border: 1px dashed var(--primary);
   border-radius: 8px;
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: var(--surface);
   font-family: var(--font-hand);
   font-size: 26px;
   line-height: 1.2;
