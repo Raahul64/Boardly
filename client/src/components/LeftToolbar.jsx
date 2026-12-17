@@ -22,6 +22,7 @@ const PRESET_ACCENT_COLORS = [
 ];
 
 export default function LeftToolbar({
+  children,
   activeTool,
   onSelectTool,
   color,
@@ -311,6 +312,7 @@ export default function LeftToolbar({
           </div>
         )}
       </div>
+      {children}
     </aside>
   );
 }

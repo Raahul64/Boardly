@@ -10,6 +10,7 @@ import LeftToolbar, { STICKY_COLORS } from '../components/LeftToolbar';
 import RightPanel from '../components/RightPanel';
 import Canvas from '../components/Canvas';
 import ShareModal from '../components/ShareModal';
+import HelpPanel from '../components/HelpPanel';
 import Toast from '../components/Toast';
 import '../styles/board.css';
 
@@ -41,6 +42,7 @@ export default function Board() {
   const [toasts, setToasts] = useState([]);
 
   const stageRef = useRef(null);
+  const helpRef = useRef(null);
   const canvasRef = useRef(null);
   const saveTimerRef = useRef(null);
 
@@ -268,6 +270,28 @@ export default function Board() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       const isMod = e.ctrlKey || e.metaKey;
+      if (helpRef.current?.open) return;
+      if (helpRef.current && !shareOpen && !isMod && !e.altKey &&
+          !e.defaultPrevented && !e.isComposing && !e.target?.isContentEditable) {
+        switch (e.key) {
+          case '?':
+            helpRef.current.showModal();
+            return;
+          case '+':
+          case '=':
+            canvasApi.zoomStep(1.2);
+            return;
+          case '-':
+            canvasApi.zoomStep(1 / 1.2);
+            return;
+          case '0':
+            canvasApi.resetZoom();
+            return;
+          case '1':
+            canvasApi.fitToScreen();
+            return;
+        }
+      }
       if (isMod && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) canvasApi.redo();
@@ -310,7 +334,7 @@ export default function Board() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedId, isViewOnly, canvasApi]);
+  }, [selectedId, isViewOnly, canvasApi, shareOpen]);
 
   function handleCommitTextDraft() {
     if (!textDraft) return;
@@ -444,7 +468,9 @@ export default function Board() {
           noteColor={noteColor}
           onChangeNoteColor={setNoteColor}
           isViewOnly={isViewOnly}
-        />
+        >
+          <HelpPanel dialogRef={helpRef} isViewOnly={isViewOnly} />
+        </LeftToolbar>
 
         <Canvas
           stageRef={stageRef}
