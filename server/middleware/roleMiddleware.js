@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Room = require('../models/Room');
 
 /**
@@ -35,6 +36,9 @@ function requireRoomRole(minRole = 'view') {
       const roomId = req.params.id || req.params.roomId;
       if (!roomId) {
         return res.status(400).json({ message: 'Room ID is required' });
+      }
+      if (!mongoose.Types.ObjectId.isValid(roomId) || !/^[a-f\d]{24}$/i.test(String(roomId))) {
+        return res.status(400).json({ message: 'Invalid board identifier' });
       }
 
       const room = await Room.findById(roomId);

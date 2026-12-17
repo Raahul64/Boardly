@@ -137,8 +137,46 @@
   gap: 10px;
 }
 
+.board-card-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.favourite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: color var(--transition-fast), background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.favourite-btn:hover {
+  color: #F59E0B;
+  background-color: var(--primary-soft);
+}
+
+.favourite-btn.is-favourite {
+  color: #F59E0B;
+}
+
+.favourite-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .board-card-title {
   margin: 0;
+  min-width: 0;
   font-size: 16px;
   font-weight: 600;
   word-break: break-word;

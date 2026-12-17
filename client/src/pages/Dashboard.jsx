@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -21,6 +21,7 @@ export default function Dashboard() {
   const [creating, setCreating] = useState(false);
 
   const [toasts, setToasts] = useState([]);
+  const pendingFavIdsRef = useRef(new Set());
 
   const addToast = useCallback((message, type = 'info') => {
     const id = `${Date.now()}-${Math.random()}`;
@@ -85,6 +86,41 @@ export default function Dashboard() {
     );
   }
 
+  async function handleToggleFavourite(room) {
+    if (!room?._id || pendingFavIdsRef.current.has(room._id)) return;
+
+    const nextFavourite = !room.isFavourite;
+    pendingFavIdsRef.current.add(room._id);
+
+    // Optimistic UI update
+    setRooms((prev) =>
+      prev.map((item) =>
+        item._id === room._id ? { ...item, isFavourite: nextFavourite } : item
+      )
+    );
+
+    try {
+      if (nextFavourite) {
+        await api.put(`/boards/${room._id}/favourite`);
+      } else {
+        await api.delete(`/boards/${room._id}/favourite`);
+      }
+    } catch (err) {
+      // Roll back optimistic state on failure
+      setRooms((prev) =>
+        prev.map((item) =>
+          item._id === room._id ? { ...item, isFavourite: !nextFavourite } : item
+        )
+      );
+      addToast(
+        err.response?.data?.message || 'Failed to update favourite status',
+        'error'
+      );
+    } finally {
+      pendingFavIdsRef.current.delete(room._id);
+    }
+  }
+
   return (
     <div className="dashboard-page">
       <header className="dashboard-header">
@@ -144,7 +180,11 @@ export default function Dashboard() {
             <span>Loading your boards...</span>
           </div>
         ) : (
-          <BoardList rooms={rooms} onCopyInvite={handleCopyInvite} />
+          <BoardList
+            rooms={rooms}
+            onCopyInvite={handleCopyInvite}
+            onToggleFavourite={handleToggleFavourite}
+          />
         )}
       </main>
 
