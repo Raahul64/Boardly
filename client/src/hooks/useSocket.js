@@ -48,6 +48,7 @@ export function useSocket({ token, roomId, handlers }) {
       'user-left',
       'role-updated',
       'room-updated',
+      'presentation-state',
       'error-message',
     ];
 

@@ -717,6 +717,72 @@
   font-size: 13px;
 }
 
+/* ── Export / Import dropdown ────────────────────────────────────────────── */
+.export-menu-wrap {
+  position: relative;
+}
+
+.export-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 230px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  padding: 6px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.export-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.export-item:hover {
+  background-color: var(--primary-soft);
+}
+
+.export-item svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.export-item span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.export-item strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.export-item small {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.export-divider {
+  height: 1px;
+  background-color: var(--border);
+  margin: 4px 0;
+}
+
 @media (max-width: 1024px) {
   .topbar-center {
     display: none;

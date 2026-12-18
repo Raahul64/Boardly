@@ -15,6 +15,9 @@ const USER_COLORS = [
 // roomId -> Map<socketId, { userId, name, color, role }>
 const roomPresence = new Map();
 
+// roomId -> { presenterId, currentFrameIndex, frameIds[] } | null
+const presentationState = new Map();
+
 // Debounce timers for batched element-update DB writes: key = `${roomId}:${elementId}`
 const pendingUpdates = new Map();
 
@@ -389,7 +392,79 @@ function registerRoomHandlers(io, socket) {
     });
   });
 
+  // --- Presentation Mode ---
+
+  // Owner starts a presentation; broadcasts state to room
+  socket.on('presentation-start', async ({ frameIds }) => {
+    try {
+      const roomId = await ensureCanEdit(socket);
+      if (!roomId) return;
+
+      // Only owner can drive a presentation
+      const room = await Room.findById(roomId).select('owner');
+      if (!room || room.owner.toString() !== userId) {
+        socket.emit('error-message', { message: 'Only the board owner can start a presentation' });
+        return;
+      }
+
+      if (!Array.isArray(frameIds) || frameIds.length === 0) {
+        socket.emit('error-message', { message: 'Add at least one frame to start a presentation' });
+        return;
+      }
+
+      const state = { presenterId: userId, presenterName: socket.user.name, currentFrameIndex: 0, frameIds };
+      presentationState.set(roomId, state);
+
+      io.to(roomId).emit('presentation-state', { active: true, ...state });
+    } catch (error) {
+      socket.emit('error-message', { message: 'Failed to start presentation' });
+    }
+  });
+
+  // Owner navigates to a specific frame index
+  socket.on('presentation-navigate', async ({ frameIndex }) => {
+    try {
+      const roomId = socket.data.roomId;
+      if (!roomId) return;
+
+      const state = presentationState.get(roomId);
+      if (!state || state.presenterId !== userId) return;
+
+      const clamped = Math.max(0, Math.min(state.frameIds.length - 1, frameIndex));
+      state.currentFrameIndex = clamped;
+
+      io.to(roomId).emit('presentation-state', { active: true, ...state });
+    } catch (error) {
+      socket.emit('error-message', { message: 'Failed to navigate presentation' });
+    }
+  });
+
+  // Owner ends the presentation
+  socket.on('presentation-end', async () => {
+    try {
+      const roomId = socket.data.roomId;
+      if (!roomId) return;
+
+      const state = presentationState.get(roomId);
+      if (!state || state.presenterId !== userId) return;
+
+      presentationState.delete(roomId);
+      io.to(roomId).emit('presentation-state', { active: false });
+    } catch (error) {
+      socket.emit('error-message', { message: 'Failed to end presentation' });
+    }
+  });
+
   socket.on('disconnect', () => {
+    // If the presenter disconnects, end the presentation automatically
+    const roomId = socket.data.roomId;
+    if (roomId) {
+      const state = presentationState.get(roomId);
+      if (state && state.presenterId === userId) {
+        presentationState.delete(roomId);
+        io.to(roomId).emit('presentation-state', { active: false });
+      }
+    }
     removeFromCurrentRoom(io, socket);
   });
 }

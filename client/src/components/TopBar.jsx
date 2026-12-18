@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
+import ExportMenu from './ExportMenu';
 
 export default function TopBar({
   boardName,
@@ -11,6 +12,8 @@ export default function TopBar({
   canRedo,
   connectionStatus,
   saveLabel,
+  presentationActive,
+  frameCount,
   onRenameBoard,
   onZoomIn,
   onZoomOut,
@@ -19,7 +22,12 @@ export default function TopBar({
   onUndo,
   onRedo,
   onExportPng,
+  onExportSvg,
+  onExportJson,
+  onImportJson,
   onOpenShare,
+  onStartPresentation,
+  onEndPresentation,
 }) {
   const navigate = useNavigate();
   const [editingName, setEditingName] = useState(false);
@@ -164,15 +172,36 @@ export default function TopBar({
         >
           ↷
         </button>
-        <button
-          type="button"
-          className="topbar-icon-btn"
-          onClick={onExportPng}
-          aria-label="Export board as PNG"
-          title="Export PNG"
-        >
-          Export PNG
-        </button>
+
+        <ExportMenu
+          onExportPng={onExportPng}
+          onExportSvg={onExportSvg}
+          onExportJson={onExportJson}
+          onImportJson={onImportJson}
+        />
+
+        {isOwner && (
+          presentationActive ? (
+            <button
+              type="button"
+              className="topbar-present-btn"
+              onClick={onEndPresentation}
+              title="End presentation"
+            >
+              ■ End
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="topbar-present-btn"
+              onClick={onStartPresentation}
+              disabled={frameCount === 0}
+              title={frameCount === 0 ? 'Add frames to the board to present' : 'Start presentation'}
+            >
+              ▶ Present
+            </button>
+          )
+        )}
 
         {isViewOnly && <span className="badge badge-muted">View only</span>}
 

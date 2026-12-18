@@ -1,0 +1,135 @@
+/* ── Presentation Mode Overlay ───────────────────────────────────────────── */
+
+.presentation-overlay {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+/* Viewer banner */
+.presentation-viewer-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  pointer-events: auto;
+}
+
+.presentation-presenter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--danger);
+  flex-shrink: 0;
+  animation: pres-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pres-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(1.3); }
+}
+
+/* Presenter controls bar */
+.presentation-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
+  pointer-events: auto;
+}
+
+.presentation-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  padding-right: 6px;
+  border-right: 1px solid var(--border);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+
+.pres-btn {
+  height: 32px;
+  min-width: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--bg-canvas);
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.pres-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pres-btn-nav:hover:not(:disabled) {
+  background-color: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.pres-btn-end {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+  font-size: 12px;
+  padding: 0 12px;
+}
+
+.pres-btn-end:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+/* ── Frame element drawn on canvas ──────────────────────────────────────── */
+/* Frames are rendered purely via Canvas2D in useCanvas.js — no DOM styles needed */
+
+/* ── Present button in TopBar ────────────────────────────────────────────── */
+.topbar-present-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--primary);
+  background-color: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.topbar-present-btn:hover:not(:disabled) {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
+.topbar-present-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

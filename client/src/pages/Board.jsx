@@ -12,7 +12,9 @@ import Canvas from '../components/Canvas';
 import ShareModal from '../components/ShareModal';
 import HelpPanel from '../components/HelpPanel';
 import Toast from '../components/Toast';
+import PresentationMode from '../components/PresentationMode';
 import '../styles/board.css';
+import '../styles/presentation.css';
 
 export default function Board() {
   const { roomId } = useParams();
@@ -40,6 +42,9 @@ export default function Board() {
   const [shareOpen, setShareOpen] = useState(false);
   const [saveLabel, setSaveLabel] = useState('');
   const [toasts, setToasts] = useState([]);
+
+  // Presentation mode state — driven by socket events from the server
+  const [presentationState, setPresentationState] = useState({ active: false });
 
   const stageRef = useRef(null);
   const helpRef = useRef(null);
@@ -202,6 +207,9 @@ export default function Board() {
       'room-updated': ({ name }) => {
         setRoom((prev) => (prev ? { ...prev, name } : prev));
       },
+      'presentation-state': (state) => {
+        setPresentationState(state || { active: false });
+      },
       'error-message': ({ message }) => {
         addToast(message || 'Action not permitted', 'error');
       },
@@ -325,16 +333,30 @@ export default function Board() {
         r: 'rect',
         o: 'circle',
         l: 'line',
+        f: 'frame',
       };
       const mapped = keyMap[e.key.toLowerCase()];
       if (mapped) {
         setActiveTool(mapped);
       }
+
+      // Presentation arrow key navigation (owner only, while presenting)
+      if (isOwner && presentationState.active) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          handleNavigatePresentation(presentationState.currentFrameIndex + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          handleNavigatePresentation(presentationState.currentFrameIndex - 1);
+        } else if (e.key === 'Escape') {
+          handleEndPresentation();
+        }
+      }
     }
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedId, isViewOnly, canvasApi, shareOpen]);
+  }, [selectedId, isViewOnly, canvasApi, shareOpen, presentationState, isOwner]);
 
   function handleCommitTextDraft() {
     if (!textDraft) return;
@@ -375,6 +397,81 @@ export default function Board() {
     });
     emit('element-update', { elementId, data: nextData, final: true });
     showSavedStatus();
+  }
+
+  // ── Derived: ordered frame element IDs for the presenter ───────────────────
+  const frameElements = elements.filter((el) => !el.deleted && el.type === 'frame');
+  const frameCount = frameElements.length;
+
+  // ── Presentation handlers ────────────────────────────────────────────────────
+  function handleStartPresentation() {
+    const ids = frameElements
+      .slice()
+      .sort((a, b) => (a.data?.label || '').localeCompare(b.data?.label || ''))
+      .map((f) => f.elementId);
+    emit('presentation-start', { frameIds: ids });
+  }
+
+  function handleNavigatePresentation(index) {
+    emit('presentation-navigate', { frameIndex: index });
+  }
+
+  function handleEndPresentation() {
+    emit('presentation-end');
+  }
+
+  // Pan/zoom the canvas viewport to fit a specific frame element
+  const handleFitFrame = useCallback((frameEl) => {
+    if (!frameEl?.data) return;
+    const stage = document.querySelector('.canvas-stage');
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    const d = frameEl.data;
+    const fw = Math.abs(d.w || 400);
+    const fh = Math.abs(d.h || 300);
+    const padding = 60;
+    const scale = Math.min(
+      (rect.width  - padding * 2) / fw,
+      (rect.height - padding * 2) / fh,
+      2
+    );
+    const cx = d.x + fw / 2;
+    const cy = d.y + fh / 2;
+    // Directly set viewport via canvasApi — use fitToScreen as a proxy by temporarily
+    // calling zoomAtPoint logic. We set state via a small workaround using resetZoom then patch.
+    // Instead, expose a setViewport in canvasApi or use the existing fitToScreen API.
+    // Here we call the internal setter indirectly by patching the stageRef bounding rect.
+    // The cleanest approach: expose setViewportExact from useCanvas.
+    canvasApi.setViewportExact?.({ scale, x: rect.width / 2 - cx * scale, y: rect.height / 2 - cy * scale });
+  }, [canvasApi]);
+
+  // ── JSON import ───────────────────────────────────────────────────────────────
+  function handleImportJson(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!parsed?.elements || !Array.isArray(parsed.elements)) {
+          addToast('Invalid board JSON file', 'error');
+          return;
+        }
+        const imported = parsed.elements.map((el) => ({
+          ...el,
+          // Give each element a fresh ID so it doesn't clash with existing elements
+          elementId: generateElementId(),
+          deleted: false,
+        }));
+        // Emit each element to the room
+        imported.forEach((el) => {
+          emit('element-add', { elementId: el.elementId, type: el.type, data: el.data });
+        });
+        setElements((prev) => [...prev, ...imported]);
+        addToast(`Imported ${imported.length} element${imported.length !== 1 ? 's' : ''}`, 'success');
+      } catch {
+        addToast('Could not parse JSON file', 'error');
+      }
+    };
+    reader.readAsText(file);
   }
 
   async function handleRenameBoard(newName) {
@@ -443,6 +540,8 @@ export default function Board() {
         canRedo={canvasApi.canRedo}
         connectionStatus={connectionStatus}
         saveLabel={saveLabel}
+        presentationActive={presentationState.active}
+        frameCount={frameCount}
         onRenameBoard={handleRenameBoard}
         onZoomIn={() => canvasApi.zoomStep(1.2)}
         onZoomOut={() => canvasApi.zoomStep(1 / 1.2)}
@@ -452,9 +551,20 @@ export default function Board() {
         onRedo={canvasApi.redo}
         onExportPng={() => {
           canvasApi.exportToPng(room?.name || 'boardly-board');
-          addToast('Exported board as PNG', 'success');
+          addToast('Exported as PNG', 'success');
         }}
+        onExportSvg={() => {
+          canvasApi.exportToSvg(room?.name || 'boardly-board');
+          addToast('Exported as SVG', 'success');
+        }}
+        onExportJson={() => {
+          canvasApi.exportToJson(room?.name || 'boardly-board');
+          addToast('Exported as JSON', 'success');
+        }}
+        onImportJson={handleImportJson}
         onOpenShare={() => setShareOpen(true)}
+        onStartPresentation={handleStartPresentation}
+        onEndPresentation={handleEndPresentation}
       />
 
       <div className="board-workspace">
@@ -489,6 +599,17 @@ export default function Board() {
           onCommitNoteUpdate={handleCommitNoteUpdate}
           onDeleteElement={canvasApi.deleteElementById}
           pointerHandlers={canvasApi.pointerHandlers}
+        />
+
+        {/* Presentation mode overlay — sits inside the workspace so it's above canvas */}
+        <PresentationMode
+          isOwner={isOwner}
+          presentationState={presentationState}
+          elements={elements}
+          onStart={handleStartPresentation}
+          onNavigate={handleNavigatePresentation}
+          onEnd={handleEndPresentation}
+          onFitFrame={handleFitFrame}
         />
 
         <RightPanel

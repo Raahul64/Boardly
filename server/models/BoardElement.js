@@ -15,7 +15,7 @@ const boardElementSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['stroke', 'rect', 'circle', 'line', 'text', 'note'],
+      enum: ['stroke', 'rect', 'circle', 'line', 'text', 'note', 'frame'],
       required: true,
     },
     // Stores world-coordinate geometry, color, size, text, creatorName, etc.

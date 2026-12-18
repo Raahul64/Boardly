@@ -184,6 +184,25 @@ export default function LeftToolbar({
       <div className="tool-slot">
         <button
           type="button"
+          className={`tool-btn ${activeTool === 'frame' ? 'active' : ''}`}
+          onClick={() => pickTool('frame')}
+          disabled={isViewOnly}
+          aria-label="Frame tool — define a presentation frame (F)"
+          title="Frame (F)"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="2" y="2" width="8" height="8" rx="1" />
+            <rect x="14" y="2" width="8" height="8" rx="1" />
+            <rect x="2" y="14" width="8" height="8" rx="1" />
+            <rect x="14" y="14" width="8" height="8" rx="1" />
+          </svg>
+          <span>Frame</span>
+        </button>
+      </div>
+
+      <div className="tool-slot">
+        <button
+          type="button"
           className={`tool-btn ${activeTool === 'note' ? 'active' : ''}`}
           onClick={(e) => {
             if (activeTool !== 'note') {

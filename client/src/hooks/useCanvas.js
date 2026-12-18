@@ -39,7 +39,7 @@ function getElementBounds(el) {
     const maxY = Math.max(d.y1, d.y2);
     return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
   }
-  if (el.type === 'rect' || el.type === 'circle' || el.type === 'note') {
+  if (el.type === 'rect' || el.type === 'circle' || el.type === 'note' || el.type === 'frame') {
     const x = d.w < 0 ? d.x + d.w : d.x;
     const y = d.h < 0 ? d.y + d.h : d.y;
     return { x, y, w: Math.abs(d.w || 200), h: Math.abs(d.h || 200) };
@@ -182,6 +182,42 @@ function drawElementOnContext(ctx, el, isDark = false) {
     lines.forEach((line, idx) => {
       ctx.fillText(line, d.x, d.y + idx * fontSize * 1.2);
     });
+  } else if (el.type === 'frame') {
+    // Frame: dashed border in purple + semi-transparent fill + label
+    const frameX = d.w < 0 ? d.x + d.w : d.x;
+    const frameY = d.h < 0 ? d.y + d.h : d.y;
+    const frameW = Math.abs(d.w || 400);
+    const frameH = Math.abs(d.h || 300);
+    const FRAME_COLOR = '#7C5CFF';
+
+    // Semi-transparent fill
+    ctx.fillStyle = isDark ? 'rgba(124,92,255,0.06)' : 'rgba(124,92,255,0.04)';
+    ctx.fillRect(frameX, frameY, frameW, frameH);
+
+    // Dashed border
+    ctx.strokeStyle = FRAME_COLOR;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 6]);
+    ctx.strokeRect(frameX, frameY, frameW, frameH);
+    ctx.setLineDash([]);
+
+    // Label badge at top-left
+    const label = d.label || 'Frame';
+    const fontSize = 13;
+    ctx.font = `600 ${fontSize}px "Inter", sans-serif`;
+    const textMetrics = ctx.measureText(label);
+    const badgeW = textMetrics.width + 16;
+    const badgeH = 22;
+    const badgeX = frameX;
+    const badgeY = frameY - badgeH;
+
+    ctx.fillStyle = FRAME_COLOR;
+    ctx.beginPath();
+    ctx.roundRect(badgeX, badgeY, badgeW, badgeH, [4, 4, 0, 0]);
+    ctx.fill();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(label, badgeX + 8, badgeY + badgeH - 5);
   }
 
   ctx.restore();
@@ -706,6 +742,29 @@ export function useCanvas({
         };
         interactionRef.current = { mode: 'shape', startWorld: worldPt };
         render();
+        return;
+      }
+
+      if (activeTool === 'frame') {
+        const elementId = generateElementId();
+        // Count existing non-deleted frames to auto-number new ones
+        const frameCount = elementsRef.current.filter(
+          (el) => !el.deleted && el.type === 'frame'
+        ).length;
+        localDraftRef.current = {
+          elementId,
+          type: 'frame',
+          deleted: false,
+          data: {
+            x: worldPt.x,
+            y: worldPt.y,
+            w: 0,
+            h: 0,
+            label: `Frame ${frameCount + 1}`,
+          },
+        };
+        interactionRef.current = { mode: 'shape', startWorld: worldPt };
+        render();
       }
     },
     [
@@ -866,16 +925,10 @@ export function useCanvas({
             : Math.abs(d.w) > 3 || Math.abs(d.h) > 3;
 
         if (hasSize) {
-          // Normalize negative rectangle/circle dimensions
+          // Normalize negative dimensions for rect, circle, frame
           if (completed.type !== 'line') {
-            if (d.w < 0) {
-              d.x += d.w;
-              d.w = Math.abs(d.w);
-            }
-            if (d.h < 0) {
-              d.y += d.h;
-              d.h = Math.abs(d.h);
-            }
+            if (d.w < 0) { d.x += d.w; d.w = Math.abs(d.w); }
+            if (d.h < 0) { d.y += d.h; d.h = Math.abs(d.h); }
           }
           commitNewElement(completed);
         } else {
@@ -926,19 +979,13 @@ export function useCanvas({
     [canvasRef, zoomAtPoint]
   );
 
-  // Export entire board (canvas elements + sticky notes) to PNG
-  const exportToPng = useCallback((boardName = 'boardly-export') => {
-    const active = elementsRef.current.filter((el) => !el.deleted);
-    let minX = 0;
-    let minY = 0;
-    let maxX = 1280;
-    let maxY = 720;
+  // ── Shared helper: compute board bounds and build an off-screen canvas ──────
+  function buildExportCanvas() {
+    const active = elementsRef.current.filter((el) => !el.deleted && el.type !== 'frame');
+    let minX = 0, minY = 0, maxX = 1280, maxY = 720;
 
     if (active.length > 0) {
-      minX = Infinity;
-      minY = Infinity;
-      maxX = -Infinity;
-      maxY = -Infinity;
+      minX = Infinity; minY = Infinity; maxX = -Infinity; maxY = -Infinity;
       active.forEach((el) => {
         const b = getElementBounds(el);
         minX = Math.min(minX, b.x);
@@ -946,80 +993,173 @@ export function useCanvas({
         maxX = Math.max(maxX, b.x + b.w);
         maxY = Math.max(maxY, b.y + b.h);
       });
-      minX -= 48;
-      minY -= 48;
-      maxX += 48;
-      maxY += 48;
+      minX -= 48; minY -= 48; maxX += 48; maxY += 48;
     }
 
-    const width = Math.max(400, Math.ceil(maxX - minX));
+    const width  = Math.max(400, Math.ceil(maxX - minX));
     const height = Math.max(300, Math.ceil(maxY - minY));
-    const exportCanvas = document.createElement('canvas');
-    exportCanvas.width = width;
-    exportCanvas.height = height;
-    const ctx = exportCanvas.getContext('2d');
+    const canvas = document.createElement('canvas');
+    canvas.width  = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
 
     ctx.fillStyle = isDark ? '#121318' : '#F7F7F8';
     ctx.fillRect(0, 0, width, height);
-
     ctx.save();
     ctx.translate(-minX, -minY);
 
-    // Draw non-note canvas elements first
+    // Non-note canvas elements (strokes, shapes, text)
     active.filter((e) => e.type !== 'note').forEach((el) => drawElementOnContext(ctx, el, isDark));
 
-    // Draw sticky notes on top so they are included in the exported PNG
-    active
-      .filter((e) => e.type === 'note')
-      .forEach((note) => {
-        const d = note.data || {};
-        const x = d.x || 0;
-        const y = d.y || 0;
-        const w = d.w || 200;
-        const h = d.h || 200;
+    // Sticky notes — drawn directly on the off-screen canvas so they appear in exports
+    active.filter((e) => e.type === 'note').forEach((note) => {
+      const d = note.data || {};
+      const x = d.x || 0, y = d.y || 0;
+      const w = d.w || 200, h = d.h || 200;
 
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.1)';
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 4;
-        ctx.fillStyle = d.color || '#FFE58F';
-        ctx.beginPath();
-        ctx.roundRect(x, y, w, h, 12);
-        ctx.fill();
-        ctx.restore();
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.1)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = d.color || '#FFE58F';
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 12);
+      ctx.fill();
+      ctx.restore();
 
-        ctx.save();
-        ctx.fillStyle = '#1E1E24';
-        ctx.font = '500 22px "Caveat", "Patrick Hand", cursive';
-        const words = (d.text || '').split(/\s+/);
-        let line = '';
-        let lineY = y + 32;
-        for (const word of words) {
-          const test = line ? `${line} ${word}` : word;
-          if (ctx.measureText(test).width > w - 28) {
-            ctx.fillText(line, x + 14, lineY);
-            line = word;
-            lineY += 26;
-          } else {
-            line = test;
-          }
+      ctx.save();
+      ctx.fillStyle = '#1E1E24';
+      ctx.font = '500 22px "Caveat", "Patrick Hand", cursive';
+      const words = (d.text || '').split(/\s+/);
+      let line = '', lineY = y + 32;
+      for (const word of words) {
+        const test = line ? `${line} ${word}` : word;
+        if (ctx.measureText(test).width > w - 28) {
+          ctx.fillText(line, x + 14, lineY);
+          line = word;
+          lineY += 26;
+        } else {
+          line = test;
         }
-        if (line) ctx.fillText(line, x + 14, lineY);
+      }
+      if (line) ctx.fillText(line, x + 14, lineY);
 
-        ctx.fillStyle = '#5C5C66';
-        ctx.font = '500 11px "Inter", sans-serif';
-        ctx.fillText(d.creatorName || '', x + 14, y + h - 10);
-        ctx.restore();
-      });
+      ctx.fillStyle = '#5C5C66';
+      ctx.font = '500 11px "Inter", sans-serif';
+      ctx.fillText(d.creatorName || '', x + 14, y + h - 10);
+      ctx.restore();
+    });
 
     ctx.restore();
+    return { canvas, minX, minY, width, height };
+  }
 
-    const dataUrl = exportCanvas.toDataURL('image/png');
+  // ── PNG export (canvas + sticky notes) ──────────────────────────────────────
+  const exportToPng = useCallback((boardName = 'boardly-export') => {
+    const { canvas } = buildExportCanvas();
     const link = document.createElement('a');
     link.download = `${boardName.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()}.png`;
-    link.href = dataUrl;
+    link.href = canvas.toDataURL('image/png');
     link.click();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDark]);
+
+  // ── SVG export ───────────────────────────────────────────────────────────────
+  const exportToSvg = useCallback((boardName = 'boardly-export') => {
+    const active = elementsRef.current.filter((el) => !el.deleted && el.type !== 'frame');
+    if (active.length === 0) return;
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    active.forEach((el) => {
+      const b = getElementBounds(el);
+      minX = Math.min(minX, b.x);
+      minY = Math.min(minY, b.y);
+      maxX = Math.max(maxX, b.x + b.w);
+      maxY = Math.max(maxY, b.y + b.h);
+    });
+    minX -= 48; minY -= 48; maxX += 48; maxY += 48;
+    const W = Math.max(400, Math.ceil(maxX - minX));
+    const H = Math.max(300, Math.ceil(maxY - minY));
+    const ox = -minX, oy = -minY;
+
+    const bg = isDark ? '#121318' : '#F7F7F8';
+    const parts = [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
+      `<rect width="${W}" height="${H}" fill="${bg}"/>`,
+    ];
+
+    active.forEach((el) => {
+      if (el.type === 'note') {
+        const d = el.data || {};
+        const x = (d.x || 0) + ox, y = (d.y || 0) + oy;
+        const w = d.w || 200, h = d.h || 200;
+        const fill = d.color || '#FFE58F';
+        const text = (d.text || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const author = (d.creatorName || '').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        parts.push(
+          `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${fill}" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.12))"/>`,
+          `<text x="${x+14}" y="${y+32}" font-family="Caveat,cursive" font-size="22" fill="#1E1E24" xml:space="preserve">${text}</text>`,
+          `<text x="${x+14}" y="${y+h-10}" font-family="Inter,sans-serif" font-size="11" fill="#5C5C66">${author}</text>`,
+        );
+        return;
+      }
+      const d = el.data || {};
+      const ink = d.color || (isDark ? '#F2F2F7' : '#1E1E24');
+      const sw  = d.size || 4;
+      const base = `stroke="${ink}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+
+      if (el.type === 'stroke') {
+        const pts = d.points || [];
+        if (pts.length < 2) return;
+        let path = `M ${pts[0].x+ox} ${pts[0].y+oy}`;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i].x + pts[i+1].x)/2 + ox;
+          const my = (pts[i].y + pts[i+1].y)/2 + oy;
+          path += ` Q ${pts[i].x+ox} ${pts[i].y+oy} ${mx} ${my}`;
+        }
+        path += ` L ${pts[pts.length-1].x+ox} ${pts[pts.length-1].y+oy}`;
+        parts.push(`<path d="${path}" ${base}/>`);
+      } else if (el.type === 'line') {
+        parts.push(`<line x1="${d.x1+ox}" y1="${d.y1+oy}" x2="${d.x2+ox}" y2="${d.y2+oy}" ${base}/>`);
+      } else if (el.type === 'rect') {
+        parts.push(`<rect x="${d.x+ox}" y="${d.y+oy}" width="${d.w}" height="${d.h}" ${base}/>`);
+      } else if (el.type === 'circle') {
+        const cx = d.x + d.w/2 + ox, cy = d.y + d.h/2 + oy;
+        const rx = Math.abs(d.w)/2, ry = Math.abs(d.h)/2;
+        parts.push(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ${base}/>`);
+      } else if (el.type === 'text') {
+        const fontSize = Math.max(20, (d.size || 4) * 5 + 12);
+        const escaped = (d.text || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        parts.push(`<text x="${d.x+ox}" y="${d.y+oy}" font-family="Caveat,cursive" font-size="${fontSize}" font-weight="500" fill="${ink}">${escaped}</text>`);
+      }
+    });
+
+    parts.push('</svg>');
+    const blob = new Blob([parts.join('\n')], { type: 'image/svg+xml' });
+    const link = document.createElement('a');
+    link.download = `${boardName.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()}.svg`;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDark]);
+
+  // ── JSON export ──────────────────────────────────────────────────────────────
+  const exportToJson = useCallback((boardName = 'boardly-export') => {
+    const active = elementsRef.current.filter((el) => !el.deleted);
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      boardName,
+      elements: active.map(({ elementId, type, data }) => ({ elementId, type, data })),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.download = `${boardName.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()}.json`;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }, []);
 
   return {
     viewport,
@@ -1027,6 +1167,7 @@ export function useCanvas({
     zoomStep,
     resetZoom,
     fitToScreen,
+    setViewportExact: setViewport,
     handleRemoteStroke,
     commitNewElement,
     deleteElementById,
@@ -1036,6 +1177,8 @@ export function useCanvas({
     canUndo: historyCounts.undo > 0,
     canRedo: historyCounts.redo > 0,
     exportToPng,
+    exportToSvg,
+    exportToJson,
     pointerHandlers: {
       onPointerDown: handlePointerDown,
       onPointerMove: handlePointerMove,

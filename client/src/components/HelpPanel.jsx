@@ -11,6 +11,7 @@ const navigation = [
 const tools = [
   ['Select', 'V'], ['Pen', 'P'], ['Eraser', 'E'], ['Rectangle', 'R'],
   ['Circle', 'O'], ['Line', 'L'], ['Text', 'T'], ['Sticky note', 'N'],
+  ['Frame', 'F'],
 ];
 
 function ShortcutGroup({ title, items }) {
@@ -60,6 +61,11 @@ export default function HelpPanel({ dialogRef, isViewOnly }) {
             ['Undo', mod + ' + Z'],
             ['Redo', mod + ' + Shift + Z or ' + mod + ' + Y'],
             ['Delete selection', 'Delete or Backspace'],
+          ]} />
+          <ShortcutGroup title="Presentation (owner)" items={[
+            ['Next frame', '→ or ↓'],
+            ['Previous frame', '← or ↑'],
+            ['End presentation', 'Esc'],
           ]} />
         )}
       </dialog>
